@@ -1,7 +1,7 @@
 name: Methodology screenshots
 on:
   push:
-    paths: ['src/app/methodology/**', 'METHODOLOGY.md']
+    paths: ['src/app/methodology/**', 'METHODOLOGY.md', '.github/workflows/screenshots.yml']
   workflow_dispatch:
 jobs:
   capture:
@@ -22,11 +22,24 @@ jobs:
           done
           grep -q 'Ten US stocks' "$RUNNER_TEMP/page.html"
           mkdir -p docs
-          for section in methodology results; do
-            url=http://localhost:3133/methodology
-            if [ "$section" = results ]; then url="$url#results-and-uncertainty"; fi
-            google-chrome --headless --disable-gpu --no-sandbox --hide-scrollbars --window-size=1280,900 --virtual-time-budget=3000 --screenshot="docs/$section.png" "$url"
-          done
+          npm install --prefix "$RUNNER_TEMP/capture" --no-audit --no-fund playwright-core@1.58.2
+          NODE_PATH="$RUNNER_TEMP/capture/node_modules" node <<'JS'
+          const { chromium } = require('playwright-core');
+          (async () => {
+            const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox']});
+            try {
+              const page = await browser.newPage({viewport: {width: 1280, height: 900}, colorScheme: 'light'});
+              await page.goto('http://localhost:3133/methodology');
+              await page.getByRole('heading', {name: 'Scorecard methodology'}).waitFor();
+              await page.evaluate(() => document.fonts.ready);
+              await page.addStyleTag({content: 'nextjs-portal {display:none!important} * {scroll-behavior:auto!important}'});
+              await page.screenshot({path: 'docs/methodology.png'});
+              const results = page.locator('#results-and-uncertainty');
+              await results.evaluate(el => el.scrollIntoView({behavior: 'instant', block: 'start'}));
+              await page.screenshot({path: 'docs/results.png'});
+            } finally { await browser.close(); }
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
       - uses: actions/upload-artifact@v4
         with:
           name: methodology-screenshots
