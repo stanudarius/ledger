@@ -2,6 +2,9 @@
   "name": "ledger-backtest",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node --disable-warning=ExperimentalWarning run.ts" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning run.ts",
+    "calibrate": "node calibrate.ts"
+  },
   "engines": { "node": ">=24" }
 }

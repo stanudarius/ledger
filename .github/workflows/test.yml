@@ -13,3 +13,4 @@ jobs:
       - run: npm test
       - run: npm run backtest
       - run: git diff --exit-code -- backtest/results
+      - run: npm --prefix backtest run calibrate
