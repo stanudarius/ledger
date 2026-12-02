@@ -11,3 +11,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run backtest
+      - run: git diff --exit-code -- backtest/results

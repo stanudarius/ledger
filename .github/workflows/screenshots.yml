@@ -1,0 +1,33 @@
+name: Methodology screenshots
+on:
+  push:
+    paths: ['src/app/methodology/**', 'METHODOLOGY.md']
+  workflow_dispatch:
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Capture the research note and results
+        run: |
+          npm run dev -- --port 3133 > "$RUNNER_TEMP/next.log" 2>&1 &
+          for attempt in {1..60}; do
+            if curl -fsS http://localhost:3133/methodology -o "$RUNNER_TEMP/page.html"; then break; fi
+            sleep 2
+          done
+          grep -q 'Ten US stocks' "$RUNNER_TEMP/page.html"
+          mkdir -p docs
+          for section in methodology results; do
+            url=http://localhost:3133/methodology
+            if [ "$section" = results ]; then url="$url#results-and-uncertainty"; fi
+            google-chrome --headless --disable-gpu --no-sandbox --hide-scrollbars --window-size=1280,900 --virtual-time-budget=3000 --screenshot="docs/$section.png" "$url"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: methodology-screenshots
+          path: docs/*.png

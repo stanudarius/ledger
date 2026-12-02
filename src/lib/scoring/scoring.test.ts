@@ -1,21 +1,49 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AnalystRatings, Metrics } from "../providers";
 import { YahooProvider } from "../providers/yahoo";
-import { computeComposite, computeGrowth, computeQuality, computeValue } from "./index";
+import {
+  computeComposite,
+  computeGrowth,
+  computeQuality,
+  computeValue,
+} from "./index";
 
 const metrics = (fields: Partial<Metrics> = {}) => ({
-  marketCap: NaN, beta: NaN, roe: NaN, roa: NaN, peRatio: NaN,
-  pbRatio: NaN, eps: NaN, dividendYield: NaN, revenueGrowthYoy: NaN,
+  marketCap: NaN,
+  beta: NaN,
+  roe: NaN,
+  roa: NaN,
+  peRatio: NaN,
+  pbRatio: NaN,
+  eps: NaN,
+  dividendYield: NaN,
+  revenueGrowthYoy: NaN,
   ...fields,
 });
 const ratings = (targetMean: number): AnalystRatings => ({
-  targetMean, targetLow: 0, targetHigh: 0, targetMedian: 0, strongBuy: 0,
-  buy: 0, hold: 0, sell: 0, strongSell: 0, recommendationMean: 0, recommendationKey: "",
+  targetMean,
+  targetLow: 0,
+  targetHigh: 0,
+  targetMedian: 0,
+  strongBuy: 0,
+  buy: 0,
+  hold: 0,
+  sell: 0,
+  strongSell: 0,
+  recommendationMean: 0,
+  recommendationKey: "",
 });
 
 describe("scorecard", () => {
   it("uses the documented weights and rounds each component", () => {
-    const m = metrics({ peRatio: 20, pbRatio: 5, roe: 10, roa: 4, dividendYield: .02, revenueGrowthYoy: 20 });
+    const m = metrics({
+      peRatio: 20,
+      pbRatio: 5,
+      roe: 10,
+      roa: 4,
+      dividendYield: 0.02,
+      revenueGrowthYoy: 20,
+    });
     expect(computeValue(m, ratings(110), 100)).toBe(49);
     expect(computeGrowth(m)).toBe(37);
     expect(computeQuality(m)).toBe(24);
@@ -34,7 +62,15 @@ describe("scorecard", () => {
     expect(computeValue(metrics({ peRatio: -1 }), null, 1)).toBe(0);
   });
   it("distinguishes zero from missing according to each input's eligibility", () => {
-    const m = metrics({ eps: 0, peRatio: 0, pbRatio: 0, roe: 0, roa: 0, revenueGrowthYoy: 0, dividendYield: 0 });
+    const m = metrics({
+      eps: 0,
+      peRatio: 0,
+      pbRatio: 0,
+      roe: 0,
+      roa: 0,
+      revenueGrowthYoy: 0,
+      dividendYield: 0,
+    });
     expect(computeValue(m, ratings(100), 0)).toBe(50);
     expect(computeValue(m, ratings(0), 100)).toBe(50);
     expect(computeValue(m, ratings(200), 100)).toBe(100);
@@ -65,17 +101,26 @@ describe("scorecard", () => {
       const actual = series.map(f);
       expect(Math.min(...actual)).toBeGreaterThanOrEqual(0);
       expect(Math.max(...actual)).toBeLessThanOrEqual(100);
-      expect(actual).toEqual([...actual].sort((a, b) => increasing.includes(f) ? a - b : b - a));
+      expect(actual).toEqual(
+        [...actual].sort((a, b) => (increasing.includes(f) ? a - b : b - a)),
+      );
     }
   });
   it("reports finite zero margin for a zero-revenue filing", async () => {
-    const result = [["annualTotalRevenue", 0], ["annualNetIncome", -10]].map(([type, value]) => ({
-      meta: { type: [type] }, [type]: [{ asOfDate: "2020-12-31", reportedValue: { raw: value } }],
+    const result = [
+      ["annualTotalRevenue", 0],
+      ["annualNetIncome", -10],
+    ].map(([type, value]) => ({
+      meta: { type: [type] },
+      [type]: [{ asOfDate: "2020-12-31", reportedValue: { raw: value } }],
     }));
-    vi.stubGlobal("fetch", async () => Response.json({ timeseries: { result } }));
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ timeseries: { result } }),
+    );
     try {
-      expect(await new YahooProvider().getIncomeStatementHistory("TEST"))
-        .toMatchObject([{ revenue: 0, netIncome: -10, netMargin: 0 }]);
+      expect(
+        await new YahooProvider().getIncomeStatementHistory("TEST"),
+      ).toMatchObject([{ revenue: 0, netIncome: -10, netMargin: 0 }]);
     } finally {
       vi.unstubAllGlobals();
     }
