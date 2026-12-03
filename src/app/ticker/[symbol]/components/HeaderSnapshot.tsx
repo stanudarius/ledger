@@ -110,7 +110,7 @@ export function HeaderSnapshot({ symbol, profile, quote, metrics, initialWatchli
             label="EPS (TTM)"
             value={metrics.eps !== 0 ? `$${metrics.eps.toFixed(2)}` : "—"}
             delta={
-              metrics.revenueGrowthYoy !== 0
+              Number.isFinite(metrics.revenueGrowthYoy)
                 ? { value: `${Math.abs(metrics.revenueGrowthYoy).toFixed(1)}% Rev YoY`, isPositive: metrics.revenueGrowthYoy >= 0 }
                 : undefined
             }

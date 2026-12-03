@@ -114,10 +114,11 @@ function AnalystRatingsCard({ data, insiderTrades, currentPrice }: RatingsProps)
               <div className="space-y-4">
                 {insiderTrades.slice(0, 4).map((trade, i) => {
                   const isBuy = trade.transactionType === "Purchase";
+                  const isSale = trade.transactionType === "Sale";
                   return (
                     <div key={i} className="flex justify-between items-center pb-3 border-b border-rule-dashed last:border-0 last:pb-0 group hover:bg-paper transition-colors rounded-sm -mx-2 px-2">
                       <div className="flex items-center gap-3">
-                        <div className={`w-1.5 h-1.5 rounded-full ${isBuy ? "bg-positive" : "bg-negative"}`} />
+                        <div className={`w-1.5 h-1.5 rounded-full ${isBuy ? "bg-positive" : isSale ? "bg-negative" : "bg-rule"}`} />
                         <div>
                           <div className="font-serif text-ink text-sm font-bold group-hover:text-ink transition-colors">{trade.officerName}</div>
                           <div className="text-[9px] uppercase tracking-widest text-ink-muted mt-0.5 max-w-[140px] truncate">
@@ -126,7 +127,7 @@ function AnalystRatingsCard({ data, insiderTrades, currentPrice }: RatingsProps)
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className={`text-[9px] font-bold uppercase tracking-widest ${isBuy ? "text-positive" : "text-negative"}`}>
+                        <div className={`text-[9px] font-bold uppercase tracking-widest ${isBuy ? "text-positive" : isSale ? "text-negative" : "text-ink-muted"}`}>
                           {trade.transactionType}
                         </div>
                         <div className="font-serif text-sm font-bold text-ink mt-0.5">

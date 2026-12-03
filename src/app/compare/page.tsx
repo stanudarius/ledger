@@ -6,14 +6,14 @@ import { YahooProvider } from "@/lib/providers/yahoo";
 import { getCompareList } from "@/actions/userPreferences";
 import { AddTickerForm } from "@/components/ledger/AddTickerForm";
 import { RemoveButton } from "@/components/ledger/RemoveButton";
-import { toggleCompare } from "@/actions/userPreferences";
-import type { CompanyProfile, Metrics } from "@/lib/providers";
+import { addCompare, removeCompare } from "@/actions/userPreferences";
+
 
 export default async function ComparePage() {
   const provider = new YahooProvider();
   const compareList = await getCompareList();
 
-  const results = await Promise.allSettled(
+  const tickersData = await Promise.all(
     compareList.map(async (symbol) => {
       const [profileResult, metricsResult] = await Promise.allSettled([
         provider.getProfile(symbol),
@@ -27,38 +27,24 @@ export default async function ComparePage() {
     })
   );
 
-  const tickersData = results
-    .filter(
-      (r): r is PromiseFulfilledResult<{
-        symbol: string;
-        profile: CompanyProfile | null;
-        metrics: Metrics | null;
-      }> => r.status === "fulfilled"
-    )
-    .map((r) => r.value)
-    .filter(
-      (t): t is { symbol: string; profile: CompanyProfile; metrics: Metrics } =>
-        t.profile !== null && t.metrics !== null
-    );
-
   const formatNum = (v: number) =>
     Number.isFinite(v) && v !== 0 ? v.toFixed(2) : "—";
   const formatPct = (v: number) =>
     Number.isFinite(v) && v !== 0 ? `${v.toFixed(2)}%` : "—";
 
-  const getWinner = (values: number[], lowerIsBetter: boolean) => {
-    const valid = values.filter((v) => Number.isFinite(v) && v !== 0);
+  const getWinner = (values: number[], lowerIsBetter: boolean, includeZero = false) => {
+    const valid = values.filter((v) => Number.isFinite(v) && (lowerIsBetter ? v > 0 : includeZero || v !== 0));
     if (valid.length <= 1) return -1;
     const winningVal = lowerIsBetter ? Math.min(...valid) : Math.max(...valid);
-    return values.indexOf(winningVal);
+    return valid.filter(v => v === winningVal).length === 1 ? values.indexOf(winningVal) : -1;
   };
 
-  const peVals = tickersData.map((t) => t.metrics.peRatio);
-  const pbVals = tickersData.map((t) => t.metrics.pbRatio);
-  const roeVals = tickersData.map((t) => t.metrics.roe);
-  const roaVals = tickersData.map((t) => t.metrics.roa);
-  const revGrowthVals = tickersData.map((t) => t.metrics.revenueGrowthYoy);
-  const divYieldVals = tickersData.map((t) => t.metrics.dividendYield * 100);
+  const peVals = tickersData.map((t) => (t.metrics?.peRatio ?? NaN));
+  const pbVals = tickersData.map((t) => (t.metrics?.pbRatio ?? NaN));
+  const roeVals = tickersData.map((t) => (t.metrics?.roe ?? NaN));
+  const roaVals = tickersData.map((t) => (t.metrics?.roa ?? NaN));
+  const revGrowthVals = tickersData.map((t) => (t.metrics?.revenueGrowthYoy ?? NaN));
+  const divYieldVals = tickersData.map((t) => (t.metrics?.dividendYield ?? NaN) * 100);
 
   const metricsRows = [
     {
@@ -71,7 +57,7 @@ export default async function ComparePage() {
     {
       category: "Growth & Profitability",
       items: [
-        { label: "Revenue Growth YoY", values: revGrowthVals.map(formatPct), winnerIndex: getWinner(revGrowthVals, false), lowerIsBetter: false },
+        { label: "Revenue Growth YoY", values: revGrowthVals.map(v => Number.isFinite(v) ? `${v.toFixed(2)}%` : "—"), winnerIndex: getWinner(revGrowthVals, false, true), lowerIsBetter: false },
         { label: "Return on Equity", values: roeVals.map(formatPct), winnerIndex: getWinner(roeVals, false), lowerIsBetter: false },
         { label: "Return on Assets", values: roaVals.map(formatPct), winnerIndex: getWinner(roaVals, false), lowerIsBetter: false },
         { label: "Dividend Yield", values: divYieldVals.map(formatPct), winnerIndex: getWinner(divYieldVals, false), lowerIsBetter: false },
@@ -94,7 +80,7 @@ export default async function ComparePage() {
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <AddTickerForm action={toggleCompare} placeholder="Add ticker to compare" className="relative w-64" />
+          <AddTickerForm action={addCompare} placeholder="Add ticker to compare" className="relative w-64" />
         </div>
       </div>
 
@@ -119,9 +105,9 @@ export default async function ComparePage() {
                   <Link href={`/ticker/${ticker.symbol}`} className="hover:underline">
                     <h3 className="font-serif text-2xl text-ink">{ticker.symbol}</h3>
                   </Link>
-                  <p className="text-xs text-ink-muted line-clamp-1">{ticker.profile.companyName}</p>
+                  <p className="text-xs text-ink-muted line-clamp-1">{ticker.profile?.companyName ?? ticker.symbol}</p>
                   <div className="absolute top-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <RemoveButton symbol={ticker.symbol} action={toggleCompare} label="Compare" />
+                    <RemoveButton symbol={ticker.symbol} action={removeCompare} label="Compare" />
                   </div>
                 </div>
               ))}

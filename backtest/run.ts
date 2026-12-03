@@ -1,3 +1,4 @@
+import { mean, sd, rankIC, summarizeIC } from "./statistics.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   computeValue,
@@ -21,7 +22,7 @@ function read(name: string) {
   );
 }
 type Row = Record<string, string | number>;
-function write(name: string, rows: Row[]) {
+function write(name: string, rows: Record<string, string | number | null>[]) {
   writeFileSync(
     new URL(name, directory),
     [Object.keys(rows[0]), ...rows.map(Object.values)]
@@ -43,24 +44,9 @@ function quote(month: string, ticker: string, role: string) {
   if (!result) throw new Error(`Missing ${ticker} ${role} in ${month}`);
   return result;
 }
-const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
-const sd = (a: number[]) =>
-  Math.sqrt(a.reduce((s, x) => s + (x - mean(a)) ** 2, 0) / (a.length - 1));
-function ranks(values: number[]) {
-  const sorted = [...values].sort((a, b) => a - b);
-  return values.map((x) => (sorted.indexOf(x) + sorted.lastIndexOf(x)) / 2 + 1);
-}
-function corr(a: number[], b: number[]) {
-  const ma = mean(a),
-    mb = mean(b);
-  return (
-    a.reduce((s, x, i) => s + (x - ma) * (b[i] - mb), 0) /
-    ((a.length - 1) * sd(a) * sd(b))
-  );
-}
 const ranksOut: Row[] = [],
   monthly: Row[] = [],
-  ic: Row[] = [];
+  ic: {month: string; ic: number | null}[] = [];
 const drift = new Map<string, Record<string, number>>();
 const weights = (names: string[], sign = 1) =>
   Object.fromEntries(names.map((n) => [n, sign / names.length]));
@@ -101,7 +87,7 @@ for (let t = 0; t < months.length - 1; t++) {
       revenueGrowthYoy:
         f.revenue && +f.previousRevenue > 0
           ? 100 * (+f.revenue / +f.previousRevenue - 1)
-          : 0,
+          : NaN,
       marketCap: 0,
       beta: 0,
     };
@@ -133,9 +119,9 @@ for (let t = 0; t < months.length - 1; t++) {
   });
   ic.push({
     month,
-    ic: corr(
-      ranks(ranked.map((s) => s.score)),
-      ranks(ranked.map((s) => s.forwardReturn)),
+    ic: rankIC(
+      ranked.map((s) => s.score),
+      ranked.map((s) => s.forwardReturn),
     ),
   });
   const targets: Record<string, Record<string, number>> = Object.fromEntries(
@@ -189,28 +175,12 @@ for (const portfolio of [...new Set(monthly.map((r) => r.portfolio))])
       months: a.length,
       cagr: wealth ** (12 / a.length) - 1,
       annualVol: sd(a) * Math.sqrt(12),
-      sharpe: (mean(a) / sd(a)) * Math.sqrt(12),
+      sharpe: sd(a) > 0 ? (mean(a) / sd(a)) * Math.sqrt(12) : "",
       maxDrawdown: mdd,
       meanMonthlyTraded: mean(rows.map((r) => +r.traded)),
     });
   }
-const ics = ic.map((r) => +r.ic),
-  avg = mean(ics);
-let variance = mean(ics.map((x) => (x - avg) ** 2));
-for (let k = 1; k <= 3; k++)
-  variance +=
-    (2 *
-      (1 - k / 4) *
-      ics.slice(k).reduce((s, x, i) => s + (x - avg) * (ics[i] - avg), 0)) /
-    ics.length;
-write("ic-summary.csv", [
-  {
-    months: ics.length,
-    meanIC: avg,
-    hacLags: 3,
-    tStatistic: avg / Math.sqrt(variance / ics.length),
-  },
-]);
+write("ic-summary.csv", [summarizeIC(ic.map(row => row.ic))]);
 write("scores.csv", ranksOut);
 write("monthly.csv", monthly);
 write("summary.csv", summary);
@@ -228,7 +198,8 @@ function chart(name: string, title: string, keys: string[]) {
   const low = Math.floor(Math.min(...series.flat()) * 4) / 4,
     high = Math.ceil(Math.max(...series.flat()) * 4) / 4;
   const colors = ["#24769b", "#a54337", "#268657", "#8055a3", "#b07918"];
-  const y = (v: number) => 210 - (150 * (v - low)) / (high - low);
+  const dateLabel = (month: string) => new Date(month + "-01T00:00:00Z").toLocaleDateString("en-US", {month:"short", year:"numeric", timeZone:"UTC"});
+  const y = (v: number) => 210 - (150 * (v - low)) / (high - low || 1);
   const paths = series
     .map(
       (v, j) =>
@@ -241,7 +212,7 @@ function chart(name: string, title: string, keys: string[]) {
   }).join("");
   writeFileSync(
     new URL(name, directory),
-    `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="280" viewBox="0 0 720 280"><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" font-size="13" fill="#24323d"><text x="15" y="28" font-size="18">${title} · wealth per $1 · 10 bps/side</text>${ticks}${paths}<text x="60" y="236">Apr 2020</text><text x="618" y="236">Apr 2024</text></g></svg>\n`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="280" viewBox="0 0 720 280"><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" font-size="13" fill="#24323d"><text x="15" y="28" font-size="18">${title} · wealth per $1 · 10 bps/side</text>${ticks}${paths}<text x="60" y="236">${dateLabel(months[0])}</text><text x="618" y="236">${dateLabel(months[months.length-1])}</text></g></svg>\n`,
   );
 }
 chart("quintiles.svg", "Score quintiles", ["Q1", "Q2", "Q3", "Q4", "Q5"]);

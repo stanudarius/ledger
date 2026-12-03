@@ -1,3 +1,4 @@
+import { rankIC } from "./statistics.ts";
 // Run from the repository root with npm --prefix backtest run calibrate.
 import { selectWeights } from "./select-weights.ts";
 import { readFileSync } from "node:fs";
@@ -62,21 +63,6 @@ for (const line of lines) {
   groups.get(row.month)!.push(stock);
 }
 const months = [...groups.keys()].sort();
-function ranks(values: number[]) {
-  const sorted = [...values].sort((a, b) => a - b);
-  return values.map((x) => (sorted.indexOf(x) + sorted.lastIndexOf(x)) / 2);
-}
-function rankIC(scores: number[], returns: number[]) {
-  const a = ranks(scores),
-    b = ranks(returns),
-    center = (a.length - 1) / 2;
-  const sumSquares = (v: number[]) =>
-    v.reduce((s, x) => s + (x - center) ** 2, 0);
-  const denominator = Math.sqrt(sumSquares(a) * sumSquares(b));
-  return denominator
-    ? a.reduce((s, x, i) => s + (x - center) * (b[i] - center), 0) / denominator
-    : null;
-}
 function evaluate(stocks: Stock[], w: Weights) {
   const scores = stocks.map((s) =>
     w === baseline

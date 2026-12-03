@@ -1,2 +1,2 @@
-months,meanIC,hacLags,tStatistic
-48,0.06037332081243802,3,1.2692938552433157
+months,validMonths,meanIC,hacLags,tStatistic
+48,48,0.04793109381026167,3,1.1290216199876264

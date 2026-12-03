@@ -3,6 +3,7 @@ import csv
 import datetime as dt
 import json
 import pathlib
+from itertools import groupby
 import subprocess
 import duckdb
 
@@ -41,20 +42,21 @@ def filings():
               where s.form='10-K' and cast(s.cik as int)={cik} and n.qtrs in ('0','4')
               and coalesce(n.coreg,'')='' and coalesce(n.segments,'')=''
               and n.value <> '' and n.version like 'us-gaap%' and n.uom in ('USD','shares','USD/shares')
-              order by n.ddate desc
+              order by s.filed, s.adsh, n.ddate desc
             """).fetchall()
             if not facts:
                 raise ValueError((year, ticker))
-            adsh, filed, period = facts[0][:3]
-            values = {(date, tag): val for _, _, _, date, tag, val in facts}
-            def pick(field, date):
-                return next((values[date,t] for t in TAGS[field] if (date,t) in values), None)
-            prior = next((d for d in sorted({f[3] for f in facts}, reverse=True)
-                          if int(d[:4]) == int(period[:4])-1 and pick("assets",d)), None)
-            row = dict(ticker=ticker, accession=adsh, filed=filed, period=period)
-            row.update({field: pick(field,period) for field in TAGS})
-            row["previousRevenue"] = pick("revenue",prior)
-            rows.append(row)
+            for (adsh, filed, period), records in groupby(facts, key=lambda fact: fact[:3]):
+                filing = list(records)
+                values = {(date, tag): val for _, _, _, date, tag, val in filing}
+                def pick(field, date):
+                    return next((values[date,t] for t in TAGS[field] if (date,t) in values), None)
+                prior = next((d for d in sorted({f[3] for f in filing}, reverse=True)
+                              if int(d[:4]) == int(period[:4])-1 and pick("assets",d)), None)
+                row = dict(ticker=ticker, accession=adsh, filed=filed, period=period)
+                row.update({field: pick(field,period) for field in TAGS})
+                row["previousRevenue"] = pick("revenue",prior)
+                rows.append(row)
     save("filings.csv", rows)
 
 def prices():

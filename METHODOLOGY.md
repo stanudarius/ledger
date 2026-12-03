@@ -1,6 +1,6 @@
 # Scorecard methodology
 
-Ten US stocks, 48 monthly holding periods, April 2020 to April 2024. At 10 basis points per side the top-minus-bottom portfolio compounded at −6.69% a year, with a Sharpe ratio of −0.273 and a maximum drawdown of 48.31%.
+Ten US stocks, 48 monthly holding periods, April 2020 to April 2024. At 10 basis points per side the top-minus-bottom portfolio compounded at −8.58% a year, with a Sharpe ratio of −0.369 and a maximum drawdown of 48.94%.
 
 ## How Ledger scores a stock
 
@@ -22,7 +22,7 @@ The snapshot preserves SEC accession, filing date and fiscal period from Q1 Fina
 
 Year-end net income divided by reported equity or assets approximates ROE or ROA. Book value uses reported shares outstanding, with weighted-average shares as fallback. Consolidated equity including noncontrolling interests is the fallback equity measure. When diluted EPS is absent, income divided by available shares is the fallback. P/E and P/B use the signal-day price. The Yahoo snapshot supplies dividend events over the preceding 365 days and adjusted closes for returns. Split events restore the quoted price basis. Corporate actions between a filing and signal can still misalign share bases.
 
-Historical analyst targets are unavailable in the frozen sources. The shared Value function redistributes that weight across eligible multiples. Numeric fields that the annual tags cannot supply follow the live provider's zero convention. Bank revenue tags and one early Pfizer filing are especially incomplete. Missing growth therefore earns zero points. The resulting scores approximate historical Ledger readings.
+Historical analyst targets are unavailable in the frozen sources. The shared Value function redistributes that weight across eligible multiples. Revenue growth is unavailable in 16 of 50 annual filing comparisons, primarily among banks. The Growth component then uses eligible ROE alone, or defaults to 50 if ROE is also unavailable. A reported 0% revenue change still earns zero growth points and retains its weight. The resulting scores approximate historical Ledger readings.
 
 ## Portfolio accounting
 
@@ -32,9 +32,9 @@ Traded notional is the sum of absolute target-minus-drifted weights, including i
 
 ## Results and uncertainty
 
-At 10 bps per side, Q5 returned 8.25% annualized, Q1 13.78%, the equal-weight cohort 19.55% and SPY 16.36%. The rebalanced long-short strategy returned −6.42%, −6.69% and −7.24% annualized at 5, 10 and 20 bps per side. Its compounding differs from subtracting the two long-only CAGRs.
+At 10 bps per side, Q5 returned 7.48% annualized, Q1 15.68%, the equal-weight cohort 19.55% and SPY 16.36%. The rebalanced long-short strategy returned −8.28%, −8.58% and −9.19% annualized at 5, 10 and 20 bps per side. Its compounding differs from subtracting the two long-only CAGRs.
 
-Monthly rank IC averaged 0.0604. Its t-statistic was 1.27 using a Newey–West long-run variance with three Bartlett-weighted lags. CAGR compounds monthly returns. Volatility uses the sample monthly standard deviation times the square root of 12. Sharpe uses a zero risk-free rate and the arithmetic monthly mean. Drawdown measures peak-to-trough loss at monthly marks.
+Monthly rank IC averaged 0.0479. Its t-statistic was 1.13 using a Newey–West long-run variance with three Bartlett-weighted lags. CAGR compounds monthly returns. Volatility uses the sample monthly standard deviation times the square root of 12. Sharpe uses a zero risk-free rate and the arithmetic monthly mean. Drawdown measures peak-to-trough loss at monthly marks.
 
 ## What this does not prove
 

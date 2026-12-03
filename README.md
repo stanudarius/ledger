@@ -8,9 +8,9 @@
 
 ## Scorecard validation
 
-In a fixed cohort of 10 liquid US stocks over 4 years (48 months), Q5 compounded at 8.25% and Q1 at 13.78% annualized after 10 bps per side. The monthly rebalanced Q5-minus-Q1 spread returned **−6.69% annualized**, with **−0.273 Sharpe**. Mean monthly Spearman IC was **0.0604** (three-lag HAC t = **1.27**).
+In a fixed cohort of 10 liquid US stocks over 4 years (48 months), Q5 compounded at 7.48% and Q1 at 15.68% annualized after 10 bps per side. The monthly rebalanced Q5-minus-Q1 spread returned **−8.58% annualized**, with **−0.369 Sharpe**. Mean monthly Spearman IC was **0.0479** (three-lag HAC t = **1.13**).
 
-A walk-forward experiment learns the composite weights from completed holding periods. After 24 training months, adaptive weights returned −13.19% annualized versus −19.70% for fixed weights over the same 23 evaluation months at 10 bps per side. Mean monthly rank correlation was 0.0021. The live score retains the fixed weights. Run `npm --prefix backtest run calibrate` to reproduce the comparison.
+A walk-forward experiment learns the composite weights from completed holding periods. After 24 training months, adaptive weights returned −17.60% annualized versus −18.01% for fixed weights over the same 23 evaluation months at 10 bps per side. Mean monthly rank correlation was −0.0091. The live score retains the fixed weights. Run `npm --prefix backtest run calibrate` to reproduce the comparison.
 
 ```mermaid
 flowchart LR

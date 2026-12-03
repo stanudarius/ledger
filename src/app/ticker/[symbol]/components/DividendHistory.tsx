@@ -23,8 +23,7 @@ export function DividendHistory({ metrics, symbol, dividends = [], currentPrice 
   const payoutRatio =
     metrics.eps > 0 && annualDividend > 0 ? (annualDividend / metrics.eps) * 100 : null;
 
-  const dividendGrowthEstimate =
-    metrics.revenueGrowthYoy > 0 ? metrics.revenueGrowthYoy * 0.4 : 0;
+  const latest = divs[0];
 
   return (
     <section className="mb-12">
@@ -69,15 +68,13 @@ export function DividendHistory({ metrics, symbol, dividends = [], currentPrice 
 
         <div className="border border-rule-dashed bg-paper-alt rounded-sm p-4 flex flex-col justify-between">
           <div className="font-sans uppercase tracking-widest text-[10px] text-ink-muted font-bold mb-1.5">
-            Est. Div Growth
+            Latest Dividend
           </div>
           <div className="font-serif text-xl text-ink">
-            {dividendGrowthEstimate > 0
-              ? `+${dividendGrowthEstimate.toFixed(1)}%`
-              : "—"}
+            {latest ? `$${latest.amount.toLocaleString("en-US", { maximumFractionDigits: 6 })}` : "—"}
           </div>
           <div className="text-[10px] text-ink-muted mt-1 font-sans">
-            Approx. YoY
+            {latest?.date ?? "Payment unavailable"}
           </div>
         </div>
       </div>

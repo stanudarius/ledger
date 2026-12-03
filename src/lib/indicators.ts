@@ -26,7 +26,7 @@ export function sma(data: number[], period: number): (number | null)[] {
   return out;
 }
 
-/** Exponential Moving Average. Uses `period * 2` worth of warmup. */
+/** Exponential Moving Average. Seeds the first output with a period-length simple average. */
 export function ema(data: number[], period: number): (number | null)[] {
   const out: (number | null)[] = [];
   const k = 2 / (period + 1);
@@ -61,18 +61,12 @@ export function rsi(data: number[], period: number = 14): (number | null)[] {
   avgLoss /= period;
 
   for (let i = period; i < data.length; i++) {
-    if (avgLoss === 0) {
-      out[i] = 100;
-    } else {
-      const rs = avgGain / avgLoss;
-      out[i] = 100 - 100 / (1 + rs);
+    if (i > period) {
+      const diff = data[i] - data[i - 1];
+      avgGain = (avgGain * (period - 1) + Math.max(diff, 0)) / period;
+      avgLoss = (avgLoss * (period - 1) + Math.max(-diff, 0)) / period;
     }
-
-    const diff = data[i] - data[i - 1];
-    const gain = diff > 0 ? diff : 0;
-    const loss = diff > 0 ? 0 : -diff;
-    avgGain = (avgGain * (period - 1) + gain) / period;
-    avgLoss = (avgLoss * (period - 1) + loss) / period;
+    out[i] = avgLoss === 0 ? (avgGain === 0 ? 50 : 100) : 100 - 100 / (1 + avgGain / avgLoss);
   }
   return out;
 }
@@ -104,7 +98,7 @@ export function macd(
   for (let i = 0; i < data.length; i++) {
     if (macdLine[i] !== null && si < sigRaw.length) {
       signalLine[i] = sigRaw[si];
-      histogram[i] = (macdLine[i] as number) - (sigRaw[si] as number);
+      if (sigRaw[si] !== null) histogram[i] = (macdLine[i] as number) - (sigRaw[si] as number);
       si++;
     }
   }

@@ -21,7 +21,7 @@ export function computeValue(m: Metrics, ratings: AnalystRatings | null, price: 
     score += pbPoints * 0.35;
     weight += 0.35;
   }
-  // Analyst upside: 30%+ upside = 100, flat/downside = 0
+  // Analyst upside: 33⅓% upside reaches the cap, flat/downside = 0
   if (ratings && ratings.targetMean > 0 && price > 0) {
     const upside = ((ratings.targetMean - price) / price) * 100;
     score += clamp(upside * 3, 0, 100) * 0.25;
