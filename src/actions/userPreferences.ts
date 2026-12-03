@@ -15,44 +15,23 @@ async function setCookieList(key: string, list: string[]) {
   cookieStore.set(key, list.join(","), { path: "/", maxAge: 60 * 60 * 24 * 90 });
 }
 
-export async function toggleWatchlist(symbol: string) {
+const limits = { watchlist: 20, compare: 4 } as const;
+
+async function updateList(name: keyof typeof limits, symbol: string, add: boolean) {
+  const key = "ledger_" + name;
   const normalized = symbol.trim().toUpperCase();
-  let list = await getCookieList("ledger_watchlist");
-
-  if (list.includes(normalized)) {
-    list = list.filter((s) => s !== normalized);
-  } else {
-    if (!(await validateTicker(normalized))) return { success: false, error: "Ticker not found" };
-    list.push(normalized);
-    if (list.length > 20) list.shift();
-  }
-
-  await setCookieList("ledger_watchlist", list);
-  revalidatePath("/watchlist");
+  const current = await getCookieList(key);
+  if (current.includes(normalized) === add) return { success: true };
+  if (add && !(await validateTicker(normalized))) return { success: false, error: "Ticker not found" };
+  const next = add ? [...current, normalized].slice(-limits[name]) : current.filter(s => s !== normalized);
+  await setCookieList(key, next);
+  revalidatePath("/" + name);
   return { success: true };
 }
 
-export async function getWatchlist(): Promise<string[]> {
-  return getCookieList("ledger_watchlist");
-}
-
-export async function toggleCompare(symbol: string) {
-  const normalized = symbol.trim().toUpperCase();
-  let compare = await getCookieList("ledger_compare");
-
-  if (compare.includes(normalized)) {
-    compare = compare.filter((s) => s !== normalized);
-  } else {
-    if (!(await validateTicker(normalized))) return { success: false, error: "Ticker not found" };
-    compare.push(normalized);
-    if (compare.length > 4) compare.shift();
-  }
-
-  await setCookieList("ledger_compare", compare);
-  revalidatePath("/compare");
-  return { success: true };
-}
-
-export async function getCompareList(): Promise<string[]> {
-  return getCookieList("ledger_compare");
-}
+export async function addWatchlist(symbol: string) { return updateList("watchlist", symbol, true); }
+export async function removeWatchlist(symbol: string) { return updateList("watchlist", symbol, false); }
+export async function addCompare(symbol: string) { return updateList("compare", symbol, true); }
+export async function removeCompare(symbol: string) { return updateList("compare", symbol, false); }
+export async function getWatchlist() { return getCookieList("ledger_watchlist"); }
+export async function getCompareList() { return getCookieList("ledger_compare"); }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 import type { StockScores } from "@/lib/scoring";
 import { Card, CardContent } from "@/components/ledger/Card";
 import { Info, ChevronDown } from "lucide-react";
@@ -106,7 +107,7 @@ export function ScoreCard({ scores }: { scores: StockScores }) {
                 <ul className="list-disc list-inside ml-3">
                   <li>P/E ratio → <code className="text-[9px] bg-paper-alt px-0.5">100 − PE×2.5</code> (40% of value)</li>
                   <li>P/B ratio → <code className="text-[9px] bg-paper-alt px-0.5">100 − PB×8</code> (35%)</li>
-                  <li>Analyst upside to mean target → <code className="text-[9px] bg-paper-alt px-0.5">upside×3</code> (25%; 30%+ upside = full marks)</li>
+                  <li>Analyst upside to mean target → <code className="text-[9px] bg-paper-alt px-0.5">upside×3</code> (25%; 33⅓% upside reaches the cap)</li>
                 </ul>
                 <li className="mt-1"><span className="text-accent-blue font-semibold">Growth</span>:</li>
                 <ul className="list-disc list-inside ml-3">
@@ -127,6 +128,7 @@ export function ScoreCard({ scores }: { scores: StockScores }) {
                 against the weighted average; unavailable metrics are omitted and the
                 remaining weights are normalized. All values clamped 0–100.
               </p>
+              <Link className="underline" href="/methodology">Read the backtest methodology and results</Link>
             </div>
           )}
         </div>

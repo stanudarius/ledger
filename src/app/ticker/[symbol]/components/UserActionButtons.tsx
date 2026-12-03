@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Bookmark, BookmarkCheck, Scale } from "lucide-react";
 
+import { addWatchlist, removeWatchlist, addCompare, removeCompare } from "@/actions/userPreferences";
+
 export function UserActionButtons({
   symbol,
   initialWatchlist,
@@ -12,17 +14,17 @@ export function UserActionButtons({
   initialWatchlist: boolean;
   initialCompare: boolean;
 }) {
-  const [inWatchlist, setInWatchlist] = React.useState(initialWatchlist);
-  const [inCompare, setInCompare] = React.useState(initialCompare);
+  const [inWatchlist, setInWatchlist] = React.useOptimistic(initialWatchlist);
+  const [inCompare, setInCompare] = React.useOptimistic(initialCompare);
   const [isPending, startTransition] = React.useTransition();
 
   const handleWatchlist = () => {
     const next = !inWatchlist;
-    setInWatchlist(next);
     startTransition(async () => {
+      setInWatchlist(next);
       try {
-        const { toggleWatchlist } = await import("@/actions/userPreferences");
-        const result = await toggleWatchlist(symbol);
+        const action = next ? addWatchlist : removeWatchlist;
+        const result = await action(symbol);
         if (result?.success === false) setInWatchlist(!next);
       } catch {
         setInWatchlist(!next);
@@ -32,11 +34,11 @@ export function UserActionButtons({
 
   const handleCompare = () => {
     const next = !inCompare;
-    setInCompare(next);
     startTransition(async () => {
+      setInCompare(next);
       try {
-        const { toggleCompare } = await import("@/actions/userPreferences");
-        const result = await toggleCompare(symbol);
+        const action = next ? addCompare : removeCompare;
+        const result = await action(symbol);
         if (result?.success === false) setInCompare(!next);
       } catch {
         setInCompare(!next);

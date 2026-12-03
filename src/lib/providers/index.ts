@@ -41,7 +41,7 @@ export interface Metrics {
   roa: number;
   /** Diluted EPS (trailing). Unit: USD per share (can be negative). */
   eps: number;
-  /** Revenue growth, year-over-year. Unit: percent (10.0 = +10%). Negative = decline. */
+  /** Revenue growth, year-over-year. Unit: percent (10.0 = +10%). Negative = decline. NaN denotes an unavailable observation. */
   revenueGrowthYoy: number;
 }
 
@@ -135,7 +135,7 @@ export interface StockSplit {
 export interface InsiderTrade {
   officerName: string;
   officerTitle: string;
-  transactionType: "Purchase" | "Sale";
+  transactionType: "Purchase" | "Sale" | "Other";
   shares: number;
   transactionDate: string;
 }

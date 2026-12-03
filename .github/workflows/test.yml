@@ -1,0 +1,16 @@
+name: Ledger tests
+on: [push, pull_request]
+jobs:
+  scorecard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run backtest
+      - run: git diff --exit-code -- backtest/results
+      - run: npm --prefix backtest run calibrate

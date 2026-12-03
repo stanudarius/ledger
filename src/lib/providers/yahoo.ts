@@ -54,7 +54,7 @@ async function getYahooCrumb(): Promise<{ cookie: string; crumb: string } | null
       next: { revalidate: 300 }
     });
     const crumb = await crumbRes.text();
-    if (!crumb || crumb.includes("Too Many") || crumb.length > 50) return cachedCrumb;
+    if (!crumbRes.ok || !crumb || crumb.includes("Too Many") || crumb.length > 50) return cachedCrumb;
     cachedCrumb = { cookie, crumb };
     crumbTs = Date.now();
     return cachedCrumb;
@@ -76,7 +76,7 @@ async function fetchSummary(symbol: string, modules: string[]): Promise<Record<s
 
   if (auth) {
     headers["Cookie"] = auth.cookie;
-    url = `${SUMMARY_BASE}/${symbol}?modules=${moduleStr}&crumb=${auth.crumb}`;
+    url = `${SUMMARY_BASE}/${symbol}?modules=${moduleStr}&crumb=${encodeURIComponent(auth.crumb)}`;
   } else {
     url = `${SUMMARY_BASE}/${symbol}?modules=${moduleStr}`;
   }
@@ -89,14 +89,14 @@ async function fetchSummary(symbol: string, modules: string[]): Promise<Record<s
 
 
 
-function raw(v: unknown): number {
-  if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+function raw(v: unknown, fallback = 0): number {
+  if (typeof v === "number") return Number.isFinite(v) ? v : fallback;
   if (typeof v === "string") {
-    const parsed = Number(v);
-    return Number.isFinite(parsed) ? parsed : 0;
+    const parsed = v.trim() ? Number(v) : NaN;
+    return Number.isFinite(parsed) ? parsed : fallback;
   }
-  if (v && typeof v === "object" && "raw" in v) return raw((v as { raw: unknown }).raw);
-  return 0;
+  if (v && typeof v === "object" && "raw" in v) return raw((v as { raw: unknown }).raw, fallback);
+  return fallback;
 }
 
 function fmt(v: unknown): string {
@@ -233,7 +233,9 @@ export class YahooProvider implements DataProvider {
     range: "1D" | "1W" | "1M" | "3M" | "1Y" | "5Y" = "1Y"
   ): Promise<PriceHistoryPoint[]> {
     const { range: yRange, interval } = RANGE_MAP[range] ?? RANGE_MAP["1Y"];
-    const url = `${CHART_BASE}/${symbol}?range=${yRange}&interval=${interval}`;
+    const end = Math.floor(Date.now() / 1000);
+    const window = range === "5Y" ? `period1=${end - 6 * 366 * 86400}&period2=${end}` : `range=${yRange}`;
+    const url = `${CHART_BASE}/${encodeURIComponent(symbol)}?${window}&interval=${interval}`;
     const res = await fetch(url, { headers: { "User-Agent": UA }, next: { revalidate: 3600 } });
     if (!res.ok) throw new Error(`Yahoo: HTTP ${res.status} for price history`);
     const json = await res.json();
@@ -244,11 +246,11 @@ export class YahooProvider implements DataProvider {
     if (!quote || !timestamps.length) return [];
     return timestamps
       .map((t, i) => ({
-        date: new Date(t * 1000).toISOString().split("T")[0],
+        date: range === "1D" || range === "1W" ? new Date(t * 1000).toISOString() : new Date(t * 1000).toISOString().slice(0, 10),
         close: quote.close?.[i] ?? 0,
-        open: quote.open?.[i] ?? 0,
-        high: quote.high?.[i] ?? 0,
-        low: quote.low?.[i] ?? 0,
+        open: quote.open?.[i] ?? undefined,
+        high: quote.high?.[i] ?? undefined,
+        low: quote.low?.[i] ?? undefined,
         volume: quote.volume?.[i] ?? 0,
       }))
       .filter((p) => p.close > 0);
@@ -260,14 +262,16 @@ export class YahooProvider implements DataProvider {
     const result = await fetchAllModules(symbol);
     if (!result) throw new Error(`Yahoo: no profile for ${symbol}`);
     const p = (result.assetProfile ?? result.summaryProfile) as Record<string, unknown>;
+    const price = result.price as Record<string, unknown> | undefined;
     return {
-      companyName: (p?.longName as string) ?? (p?.shortName as string) ?? symbol,
+      companyName: (price?.longName as string) ?? (price?.shortName as string) ?? (p?.longName as string) ?? (p?.shortName as string) ?? symbol,
       description: (p?.longBusinessSummary as string) ?? "",
       sector: (p?.sector as string) ?? "N/A",
       industry: (p?.industry as string) ?? "N/A",
       ceoName: (() => {
         const officers = p?.companyOfficers as Array<Record<string, unknown>> | undefined;
-        return (officers?.[0]?.name as string) ?? "N/A";
+        const ceo = officers?.find(officer => /\bCEO\b|chief executive officer/i.test(String(officer.title)));
+        return (ceo?.name as string) ?? "N/A";
       })(),
       website: (p?.website as string) ?? "",
       country: (p?.country as string) ?? "N/A",
@@ -329,7 +333,7 @@ export class YahooProvider implements DataProvider {
       roe,
       roa: raw(fd?.returnOnAssets) * 100,
       eps: trailingEps,
-      revenueGrowthYoy: raw(fd?.revenueGrowth) * 100,
+      revenueGrowthYoy: raw(fd?.revenueGrowth, NaN) * 100,
     };
   }
 
@@ -473,13 +477,14 @@ export class YahooProvider implements DataProvider {
     const trades = (result.insiderTransactions as Record<string, unknown>)?.transactions as Array<Record<string, unknown>> | undefined;
     if (!trades || trades.length === 0) return [];
     
-    return trades.slice(0, 10).map((t) => {
+    return trades.slice(0, 10).map((t): InsiderTrade => {
       const typeStr = (t.transactionText as string || "").toLowerCase();
-      const isBuy = typeStr.includes("buy") || typeStr.includes("purchase");
+      const transactionType = /^(purchase|buy)\b/.test(typeStr) ? "Purchase"
+        : /^(sale|sell)\b/.test(typeStr) ? "Sale" : "Other";
       return {
         officerName: (t.filerName as string) ?? "N/A",
         officerTitle: (t.filerRelation as string) ?? "N/A",
-        transactionType: isBuy ? "Purchase" : "Sale",
+        transactionType,
         shares: raw(t.shares),
         transactionDate: t.startDate ? new Date(raw(t.startDate) * 1000).toISOString().split("T")[0] : "N/A",
       };

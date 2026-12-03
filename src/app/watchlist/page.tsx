@@ -5,7 +5,7 @@ import { YahooProvider } from "@/lib/providers/yahoo";
 import { getWatchlist } from "@/actions/userPreferences";
 import { AddTickerForm } from "@/components/ledger/AddTickerForm";
 import { RemoveButton } from "@/components/ledger/RemoveButton";
-import { toggleWatchlist } from "@/actions/userPreferences";
+import { addWatchlist, removeWatchlist } from "@/actions/userPreferences";
 
 export default async function WatchlistPage() {
   const provider = new YahooProvider();
@@ -32,7 +32,7 @@ export default async function WatchlistPage() {
           <h1 className="text-4xl font-serif text-ink tracking-tighter">Watchlist</h1>
           <MetaLine className="mt-2">TRACKED EQUITIES · MAX 20</MetaLine>
         </div>
-        <AddTickerForm action={toggleWatchlist} placeholder="Add ticker (e.g. AAPL)" />
+        <AddTickerForm action={addWatchlist} placeholder="Add ticker (e.g. AAPL)" />
       </div>
 
       <Card>
@@ -67,7 +67,7 @@ export default async function WatchlistPage() {
                       {ticker.isPositive ? "▲" : "▼"} {ticker.change}
                     </td>
                     <td className="p-4 text-right">
-                      <RemoveButton symbol={ticker.symbol} action={toggleWatchlist} label="Watchlist" />
+                      <RemoveButton symbol={ticker.symbol} action={removeWatchlist} label="Watchlist" />
                     </td>
                   </tr>
                 ))

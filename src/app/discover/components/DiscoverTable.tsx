@@ -135,7 +135,7 @@ function StockCard({ stock }: { stock: ScoredStock }) {
                 "text-ink",
               )}
             >
-              {stock.metrics.revenueGrowthYoy !== 0
+              {Number.isFinite(stock.metrics.revenueGrowthYoy)
                 ? `${stock.metrics.revenueGrowthYoy >= 0 ? "+" : ""}${stock.metrics.revenueGrowthYoy.toFixed(1)}%`
                 : "—"}
             </span>
@@ -180,7 +180,6 @@ export function DiscoverTable({ stocks }: { stocks: ScoredStock[] }) {
   }, [stocks, filter]);
 
   const sorted = React.useMemo(() => {
-    // Helper: zero means missing — always sort to the end
     const pushZero = (v: number) => v === 0 ? Infinity : v;
     return [...filtered].sort((a, b) => {
       if (sortBy === "composite") return b.scores.composite - a.scores.composite;
@@ -188,8 +187,8 @@ export function DiscoverTable({ stocks }: { stocks: ScoredStock[] }) {
       if (sortBy === "growth") return b.scores.growth - a.scores.growth;
       if (sortBy === "quality") return b.scores.quality - a.scores.quality;
       if (sortBy === "pe") return pushZero(a.metrics.peRatio) - pushZero(b.metrics.peRatio);
-      if (sortBy === "roe") return pushZero(b.metrics.roe) - pushZero(a.metrics.roe);
-      if (sortBy === "revGrowth") return pushZero(b.metrics.revenueGrowthYoy) - pushZero(a.metrics.revenueGrowthYoy);
+      if (sortBy === "roe") return (b.metrics.roe || -Infinity) - (a.metrics.roe || -Infinity);
+      if (sortBy === "revGrowth") return (Number.isFinite(b.metrics.revenueGrowthYoy) ? b.metrics.revenueGrowthYoy : -Infinity) - (Number.isFinite(a.metrics.revenueGrowthYoy) ? a.metrics.revenueGrowthYoy : -Infinity);
       return 0;
     });
   }, [filtered, sortBy]);

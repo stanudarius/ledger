@@ -1,7 +1,7 @@
 import { YahooProvider } from "@/lib/providers/yahoo";
 import type { Dividend, EarningsHistoryPeriod, AnalystRatings, InsiderTrade, Ownership as OwnershipData, UpcomingEarnings, StockSplit } from "@/lib/providers";
-import { LeadershipSnapshot } from "./components/HeaderSnapshot";
-import { ClientHeaderSnapshot } from "./components/ClientHeaderSnapshot";
+import { HeaderSnapshot, LeadershipSnapshot } from "./components/HeaderSnapshot";
+import { getWatchlist, getCompareList } from "@/actions/userPreferences";
 import { PriceChartWidget } from "./components/PriceChartWidget";
 import { MarketIntelligence } from "./components/MarketIntelligence";
 import { Ownership } from "./components/Ownership";
@@ -27,6 +27,7 @@ export default async function TickerPage({
   const symbol = rawSymbol.toUpperCase();
   const provider = new YahooProvider();
 
+  const preferences = Promise.all([getWatchlist(), getCompareList()]);
   const [
     profileResult, quoteResult, priceHistoryResult, incomeResult, balanceResult,
     cashFlowResult, dividendsResult,
@@ -34,7 +35,7 @@ export default async function TickerPage({
     earningsHistoryResult, ratingsResult, insiderTradesResult, metricsResult,
   ] = await Promise.allSettled([
     provider.getProfile(symbol), provider.getQuote(symbol),
-    Promise.all([provider.getPriceHistory(symbol, "3M"), provider.getPriceHistory(symbol, "1Y"), provider.getPriceHistory(symbol, "5Y")]),
+    Promise.allSettled([provider.getPriceHistory(symbol, "3M"), provider.getPriceHistory(symbol, "1Y"), provider.getPriceHistory(symbol, "5Y")]),
     provider.getIncomeStatementHistory(symbol), provider.getBalanceSheet(symbol),
     provider.getCashFlow(symbol), provider.getDividends(symbol),
     provider.getOwnership(symbol), provider.getUpcomingEarnings(symbol),
@@ -67,7 +68,9 @@ export default async function TickerPage({
       })()
     : null;
 
-  const [ph3M, ph1Y, ph5Y] = priceHistoryResult.status === "fulfilled" ? priceHistoryResult.value : [[], [], []];
+  const [watchlist, compare] = await preferences;
+  const [ph3M, ph1Y, ph5Y] = priceHistoryResult.status === "fulfilled"
+    ? priceHistoryResult.value.map(result => result.status === "fulfilled" ? result.value : []) : [[], [], []];
   const priceHistoryByRange = { "3M": ph3M, "1Y": ph1Y, "5Y": ph5Y };
 
   if (!profile && !quote && !metrics) {
@@ -78,7 +81,7 @@ export default async function TickerPage({
     <div className="max-w-7xl mx-auto p-4 md:p-8 grid grid-cols-1 md:grid-cols-4 gap-6">
       <div className="md:col-span-1">
         <div className="sticky top-20 max-h-[calc(100vh-5rem)] overflow-y-auto pr-2 pb-8">
-          {profile && quote && metrics ? (<><ClientHeaderSnapshot symbol={symbol} profile={profile} quote={quote} metrics={metrics} /><LeadershipSnapshot ceoName={profile.ceoName} />{scores && <div className="mt-5"><ScoreCard scores={scores} /></div>}</>) : (<div className="border border-rule-dashed rounded-sm bg-paper-alt p-4 text-center text-ink-muted text-sm"><p className="font-serif text-lg text-ink mb-1">{symbol}</p><p>Market data temporarily unavailable</p></div>)}
+          {profile && quote && metrics ? (<><HeaderSnapshot initialWatchlist={watchlist.includes(symbol)} initialCompare={compare.includes(symbol)} symbol={symbol} profile={profile} quote={quote} metrics={metrics} /><LeadershipSnapshot ceoName={profile.ceoName} />{scores && <div className="mt-5"><ScoreCard scores={scores} /></div>}</>) : (<div className="border border-rule-dashed rounded-sm bg-paper-alt p-4 text-center text-ink-muted text-sm"><p className="font-serif text-lg text-ink mb-1">{symbol}</p><p>Market data temporarily unavailable</p></div>)}
         </div>
       </div>
       <div className="md:col-span-3 space-y-8">
